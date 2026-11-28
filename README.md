@@ -25,6 +25,8 @@ WebGCSアプリ本体のソースコードは別リポジトリの [rover-gcs](h
 
 ### Lua障害物回避
 
+距離監視、SITL 学習版、CC-02 実機試験版の 3 本から、目的に合う Lua と手順を選べます。[スクリプトの選び方](projects/03_Lua障害物回避/README.md#スクリプトの選び方)
+
 SITLで状態機械とGuided Target復帰を確認した後、ArduRover 4.6.3実機へ移行しました。実機v9.1で、次の一連の限定回避を確認済みです。
 
 ```text
@@ -34,7 +36,7 @@ SITLで状態機械とGuided Target復帰を確認した後、ArduRover 4.6.3実
   -> Guided Target復帰
 ```
 
-現行の実機用スクリプトは [`luaoa_guided_avoid_rover463.lua`](projects/03_Lua障害物回避/scripts/luaoa_guided_avoid_rover463.lua) です。コード内容はv9.4相当で、停止距離`1.0 m`、走行速度`0.50 m/s`、後退`2.25秒`、前進旋回`6.0秒`を基準にしています。
+現行の実機用スクリプトは [`luaoa_cc02_rover463_guided_avoid_trial.lua`](projects/03_Lua障害物回避/scripts/luaoa_cc02_rover463_guided_avoid_trial.lua) です。コード内容はv9.4相当で、停止距離`1.0 m`、走行速度`0.50 m/s`、後退`2.25秒`、前進旋回`6.0秒`を基準にしています。
 
 ただし、次の点は未完了です。
 
@@ -47,7 +49,6 @@ SITLで状態機械とGuided Target復帰を確認した後、ArduRover 4.6.3実
 
 主な根拠:
 
-- [Lua障害物回避プロジェクト概要](projects/03_Lua障害物回避/README.md)
 - [実機テスト手順](projects/03_Lua障害物回避/07_実機テスト手順.md)
 - [SITLから実機移行で起きた問題と再発防止](projects/03_Lua障害物回避/08_SITLから実機移行で起きた問題と再発防止.md)
 - [Lua後退失敗のBINログ解析](projects/03_Lua障害物回避/logs/test_runs/20260726_01_lua_backup_failure_bin_analysis.md)

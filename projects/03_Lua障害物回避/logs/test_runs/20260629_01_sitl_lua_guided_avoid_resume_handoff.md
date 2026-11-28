@@ -2,7 +2,7 @@
 
 更新日: 2026-06-29
 
-> 本書の「現在」「最新」は2026-06-29時点のSITL学習版を指す。実機版を含む現在状況は[プロジェクト概要](../../README.md)を参照する。
+> 本文の「現在」「最新」と旧名 `luaoa_min_guided_avoid.lua` は当時の試験記録を指す。同じ Lua の現在のファイル名は [`luaoa_sitl_guided_avoid_demo.lua`](../../scripts/luaoa_sitl_guided_avoid_demo.lua)。配置と起動は [05 SITL での配置・実行](../../05_SITL_Luaサンプルスクリプト.md)、実機版を含む選択表は [プロジェクト概要](../../README.md#スクリプトの選び方) を参照する。
 
 対象: Rover SITL、Lua Scripting、前方Rangefinder、Guided回避サンプル
 
@@ -139,17 +139,17 @@ LUAOA: waiting for guided target
 
 ## 次回の再開手順
 
-WSLで、SITL側へ最新Luaをコピーする。
+現行のリポジトリから再開する場合は、旧名の Lua を `scripts` の外へ退避し、WSL で次の新名のファイルをコピーする。
 
 ```bash
 cd ~/ardupilot
-cp /mnt/c/path/to/cc02-ardurover-build-log/projects/03_Lua障害物回避/scripts/luaoa_min_guided_avoid.lua scripts/
+cp "/mnt/c/path/to/cc02-ardurover-build-log/projects/03_Lua障害物回避/scripts/luaoa_sitl_guided_avoid_demo.lua" scripts/
 ```
 
 読み込まれる予定のファイルを確認する。
 
 ```bash
-grep -n "SCRIPT_VERSION\|WARN_M\|STOP_M\|RESUME_M\|BACK_MS\|TURN_MS\|set_desired_turn_rate_and_speed(0, RUN_SPEED_MS)" scripts/luaoa_min_guided_avoid.lua
+grep -n "SCRIPT_VERSION\|WARN_M\|STOP_M\|RESUME_M\|BACK_MS\|TURN_MS\|set_desired_turn_rate_and_speed(0, RUN_SPEED_MS)" scripts/luaoa_sitl_guided_avoid_demo.lua
 ```
 
 期待値:

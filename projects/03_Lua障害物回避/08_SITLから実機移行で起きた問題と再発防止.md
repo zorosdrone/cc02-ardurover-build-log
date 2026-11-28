@@ -12,9 +12,8 @@
 
 関連ファイル:
 
-- [実機用Lua](scripts/luaoa_guided_avoid_rover463.lua)
-- [実機テスト手順](07_実機テスト手順.md)
-- [SITL用Lua](scripts/luaoa_min_guided_avoid.lua)
+- [CC-02 / ArduRover 4.6.3 実機試験版](scripts/luaoa_cc02_rover463_guided_avoid_trial.lua)・[07 実機の段階試験と状態遷移](07_実機テスト手順.md)
+- [SITL 学習版](scripts/luaoa_sitl_guided_avoid_demo.lua)・[06 学習版の仕組みと状態遷移](06_SITL用Guided障害物回避Lua_仕組みと動作解説.md)
 - [使用中の実機パラメータ](../04_WebGCS遠隔操作/params/20260720_01_webapp_rc1_steering_rc3_throttle.param)
 - [2026-07-27 Lua試験後パラメータ](params/20260727_01_after_luaoa_v93_avoid_test.param)
 - [Lua障害物回避動画](videos/Rover_Lua_Obstacle_Avoidance.mp4)

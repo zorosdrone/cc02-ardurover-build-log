@@ -2,9 +2,7 @@
 
 更新日: 2026-06-30
 
-> 本書はSITL学習版`luaoa_min_guided_avoid.lua`の解説であり、実機用`luaoa_guided_avoid_rover463.lua`の現行設定ではない。実機の現状は[プロジェクト概要](README.md)と[実機テスト手順](07_実機テスト手順.md)を参照する。
-
-対象スクリプト: [luaoa_min_guided_avoid.lua](scripts/luaoa_min_guided_avoid.lua)
+対象は [SITL 学習版の Lua](scripts/luaoa_sitl_guided_avoid_demo.lua)。以下の図はこのファイルの呼び出し、状態遷移、Guided 目標の保存を示す。配置と起動は [05 SITL での配置・実行](05_SITL_Luaサンプルスクリプト.md) を参照する。
 
 ## 結論
 
@@ -20,34 +18,12 @@ return protected_update, 1000
 
 つまり、読み込み後1秒で`protected_update()`が呼ばれ、その後は`protected_update()`が返す周期に従って再実行される。通常時は100 ms周期で動く。
 
-## どこに置くか
-
-リポジトリ内の保存元:
-
-```text
-projects/03_Lua障害物回避/scripts/luaoa_min_guided_avoid.lua
-```
-
-SITLで実行するときの配置先:
-
-```text
-~/ardupilot/scripts/luaoa_min_guided_avoid.lua
-```
-
-前提:
-
-```text
-SCR_ENABLE=1
-```
-
-試験中は、`scripts/`直下にこのLuaだけを置く。`rover-quicktune.lua`など他のLuaと同時実行すると、速度指令やGCSメッセージの原因を切り分けにくい。
-
 ## 呼び出しの流れ
 
 ```mermaid
 sequenceDiagram
     participant AP as ArduPilot Lua Scripting
-    participant Lua as luaoa_min_guided_avoid.lua
+    participant Lua as luaoa_sitl_guided_avoid_demo.lua
     participant Main as protected_update()
     participant Upd as update()
 
@@ -77,6 +53,8 @@ sequenceDiagram
 重要なのは、Mission Plannerの`Fly To Here`はRover内部のGuided Targetを設定するだけであり、Luaを直接呼び出すイベントではない、という点である。Luaは100 ms周期の`update()`の中で、そのTargetや距離を読みに行く。
 
 ## 全体状態遷移
+
+SITL 学習版では、停止時間が満了すると `STOP` から `BACKUP` へ進む。CC-02 で試験段階ごとに停止保持と後退を切り替える分岐は、[07 実機試験版の状態遷移](07_実機テスト手順.md#実機試験版の状態遷移) に示す。
 
 ```mermaid
 stateDiagram-v2
@@ -192,7 +170,7 @@ vehicle:set_desired_turn_rate_and_speed(0, RUN_SPEED_MS)
 | `MAX_TRY` | 5 | 最大回避試行回数 |
 | `UPDATE_INTERVAL_MS` | 100 | 通常更新周期 |
 
-距離は最新版SITL向けにm単位で扱う。
+SITL 学習版は `rangefinder:distance_orient(0)` の値を m 単位で使う。`BACKUP` では旋回率 0、目標速度 −0.45 m/s を 4.5 秒指令する。続く `TURN` では前進速度と旋回率を指令し、固定方向へ旋回する。
 
 ## 代表ログ
 
