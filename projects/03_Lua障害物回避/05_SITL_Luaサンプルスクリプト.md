@@ -1,33 +1,23 @@
-# SITL Luaサンプルスクリプト
+# SITL での距離監視と Guided 回避の配置・実行
 
 更新日: 2026-06-30
 
 対象: Rover最新版SITL、Lua Scripting、前方Rangefinder、Guided制御
 
-> 本書はSITL学習版`luaoa_min_guided_avoid.lua`の説明である。ArduRover 4.6.3実機の現行値と手順は、[プロジェクト概要](README.md)と[実機テスト手順](07_実機テスト手順.md)を参照する。
-
-## 結論
-
-この文書は、保存済みLuaサンプルをRover SITLで実行するための手順である。
-
-保存しているサンプルは、`OA_TYPE=1` / BendyRulerを使うものではない。前方RangefinderをLuaで読み、必要に応じてGuided向けAPIを試すためのSITL学習用スクリプトとして扱う。
-
-2026-06-30時点では、最新版SITL向けに`rangefinder:distance_orient(0)`を使い、距離単位はmで統一する。Rover 4.6系向けの`rangefinder:distance_cm_orient(0)`は、このサンプルでは使わない。
-
-実機投入用の完成スクリプトではない。実機では、通常運用正本のNative Simple Object Avoidanceを安全側の基準として残し、Lua制御はSITLで挙動と失敗時動作を確認してから分離試験する。
+まず監視専用 Lua で前方距離と Guided 目標を読み取れることを確かめ、次に SITL 学習版へ入れ替えて回避と目標復帰を試す。どちらも `rangefinder:distance_orient(0)` が m を返す Rover SITL 用である。回避の仕組みと図は [06 SITL 学習版の動作解説](06_SITL用Guided障害物回避Lua_仕組みと動作解説.md)、CC-02 / ArduRover 4.6.3 の手順は [07 実機の段階試験](07_実機テスト手順.md) を参照する。
 
 ## 保存しているサンプル
 
 | ファイル | 用途 | 走行指令 | 位置づけ |
 | --- | --- | --- | --- |
 | [luaoa_rangefinder_watch.lua](scripts/luaoa_rangefinder_watch.lua) | 前方Rangefinderの読み取り確認、Target取得可否の診断 | なし | 最初に使う監視専用サンプル |
-| [luaoa_min_guided_avoid.lua](scripts/luaoa_min_guided_avoid.lua) | 最低限のGuided回避確認 | あり | SITLで状態機械の骨格を見るサンプル |
+| [luaoa_sitl_guided_avoid_demo.lua](scripts/luaoa_sitl_guided_avoid_demo.lua) | 最低限のGuided回避確認 | あり | SITLで状態機械の骨格を見るサンプル |
 
 どちらも、SITLではArduPilot作業ディレクトリ直下の`scripts`へ置いて使う。
 
 ```text
 ardupilot/scripts/luaoa_rangefinder_watch.lua
-ardupilot/scripts/luaoa_min_guided_avoid.lua
+ardupilot/scripts/luaoa_sitl_guided_avoid_demo.lua
 ```
 
 起動前にScriptingを有効化し、再起動する。Luaは`scripts`直下の`.lua`を読み込むため、確認するサンプルは1本ずつ置く。
@@ -40,15 +30,15 @@ SCR_ENABLE=1
 
 ### 1. サンプルをSITL側へ置く
 
-WSLでArduPilot作業ディレクトリへ移動し、確認したいLuaを`scripts`直下へ置く。まずは監視専用サンプルだけを置く。
+WSL で ArduPilot 作業ディレクトリへ移動する。以下の `/mnt/c/path/to/cc02-ardurover-build-log` は、このリポジトリを保存した場所に読み替える。既存の `.lua`（旧名で配置した回避版を含む）は `scripts` の外へ退避し、まず監視専用サンプルだけを置く。
 
 ```bash
 cd ~/ardupilot
 mkdir -p scripts
-cp /mnt/c/path/to/cc02-ardurover-build-log/projects/03_Lua障害物回避/scripts/luaoa_rangefinder_watch.lua scripts/
+cp "/mnt/c/path/to/cc02-ardurover-build-log/projects/03_Lua障害物回避/scripts/luaoa_rangefinder_watch.lua" scripts/
 ```
 
-`luaoa_min_guided_avoid.lua`や`rover-quicktune.lua`など、別のLuaを同時に`scripts`直下へ置かない。複数のLuaが同時に動くと、速度指令やメッセージの原因を切り分けにくい。
+`luaoa_sitl_guided_avoid_demo.lua`や`rover-quicktune.lua`など、別のLuaを同時に`scripts`直下へ置かない。複数のLuaが同時に動くと、速度指令やメッセージの原因を切り分けにくい。
 
 ### 2. Rover SITLを起動する
 
@@ -94,6 +84,7 @@ arm throttle
 再起動後に、GCSメッセージへ次のような表示が出ることを確認する。
 
 ```text
+LUAOA: loaded 20260630-target-probe-v2
 LUAOA: clear ... m
 LUAOA: warn zone ... m
 LUAOA: stop zone ... m
@@ -111,7 +102,7 @@ GuidedでFly Toを送信した後のTarget診断込みの実行例:
 確認すること:
 
 - MAVProxyの地図に仮想ポストが表示される
-- `DISTANCE_SENSOR.current_distance`とLuaメッセージの距離が大きくずれていない
+- `DISTANCE_SENSOR.current_distance`（cm）を 0.01 倍した値が、Lua の表示（m）と概ね一致する
 - ポストへ近づくと`clear`から`warn zone`、`stop zone`へ変わる
 - Fly To送信後に、Targetが`get_target_location()`で直接読めるか、またはWP距離・方位で復元できるかが`target`ログへ出る
 - Roverの速度、モード、操舵がLuaによって変わらない
@@ -121,21 +112,15 @@ GuidedでFly Toを送信した後のTarget診断込みの実行例:
 
 ### 4. Guided回避サンプルへ切り替える
 
-監視サンプルを外し、最低限Guided回避サンプルだけを置く。
+MAVProxy で `mode hold`、`disarm` の順に操作し、`Ctrl+C` で `sim_vehicle.py` を終了する。監視サンプルを外し、SITL 学習版だけを置く。
 
 ```bash
 cd ~/ardupilot
 rm -f scripts/luaoa_rangefinder_watch.lua
-cp /mnt/c/path/to/cc02-ardurover-build-log/projects/03_Lua障害物回避/scripts/luaoa_min_guided_avoid.lua scripts/
+cp "/mnt/c/path/to/cc02-ardurover-build-log/projects/03_Lua障害物回避/scripts/luaoa_sitl_guided_avoid_demo.lua" scripts/
 ```
 
-MAVProxyで再起動する。
-
-```text
-reboot
-```
-
-再接続後、GuidedにしてArmingする。
+手順 2 の起動コマンドで `sim_vehicle.py` を起動し直す。GCS に `LUAOA: loaded 20260630-wp-vector-target-v6` が表示され、学習版を読み込んだことを確認してから Guided にして Arm する。
 
 ```text
 mode guided
@@ -152,7 +137,7 @@ LUAOA: guided target ready via wp-vector
 
 Rover masterでは`vehicle:get_target_location()`がLua APIとして存在していても、標準Rover側からは`nil`になることがある。そのため、このサンプルでは`vehicle:get_wp_distance_m()`、`vehicle:get_wp_bearing_deg()`、`ahrs:get_location()`からGuided Target座標を復元する。
 
-Fly Toを送る前はTargetがまだ無いため、起動直後にTarget保存ログが出ないこと自体は異常ではない。Fly To送信後も`guided target ready via wp-vector`が出ない場合は、Target復帰試験へ進まず、Guided目標、モード、Arm状態を確認する。
+Fly Toを送る前はTargetがまだ無いため、起動直後にTarget保存ログが出ないこと自体は異常ではない。直接取得できた場合は `guided target ready via target-api` が出る。Fly To 送信後もどちらの取得ログも出ない場合は、Target復帰試験へ進まず、Guided目標、モード、Arm状態を確認する。
 
 確認すること:
 
@@ -178,7 +163,7 @@ Luaサンプルを外し、保存したパラメータへ戻す。
 
 ```bash
 cd ~/ardupilot
-rm -f scripts/luaoa_min_guided_avoid.lua
+rm -f scripts/luaoa_sitl_guided_avoid_demo.lua
 ```
 
 ```text
@@ -205,7 +190,7 @@ projects/03_Lua障害物回避/scripts/luaoa_rangefinder_watch.lua
 - `rangefinder:distance_orient(0)`で前方距離をm単位で読める
 - `vehicle:get_target_location()`がRoverでTargetを返すか確認できる
 - 直接Targetが読めない場合、WP距離・方位フォールバックが使えるか確認できる
-- `DISTANCE_SENSOR.current_distance`やMission Planner表示とLuaの表示値が一致する
+- `DISTANCE_SENSOR.current_distance` と Mission Planner の距離表示を、Lua の表示と同じ単位にそろえて比較できる
 - 警戒距離、停止距離のしきい値判定が期待どおり出る
 
 Target診断ログの読み方:
@@ -224,7 +209,7 @@ Target診断ログの読み方:
 対象ファイル:
 
 ```text
-projects/03_Lua障害物回避/scripts/luaoa_min_guided_avoid.lua
+projects/03_Lua障害物回避/scripts/luaoa_sitl_guided_avoid_demo.lua
 ```
 
 目的は、障害物を検出したときにLuaからGuided向けAPIを呼び出す流れを、CC-02向けの前方Rangefinder構成でSITL確認することである。
@@ -292,13 +277,13 @@ CLEAR
 
 REPLでのAPI確認方法は、[補助機能/12_REPLでLuaAPIを確認する.md](補助機能/12_REPLでLuaAPIを確認する.md) を参照する。
 
-## 実機へ移す前の確認
+## SITL での確認項目
 
-最低限、次をSITLで確認してから実機へ進む。
+距離監視から Guided 目標への復帰まで、次を順に確認する。
 
-1. `DISTANCE_SENSOR.current_distance`とLuaの距離表示が一致する
+1. `DISTANCE_SENSOR.current_distance` を cm から m に換算すると Lua の距離表示と一致する
 2. 監視サンプルでFly To送信後に`LUAOA: target direct=nil wp=ok ...`または`LUAOA: target direct=ok`が出る
-3. Guided回避サンプルでFly To送信後に`LUAOA: guided target ready via wp-vector`が出る
+3. Guided 回避サンプルで Fly To 送信後に `guided target ready via wp-vector` または `guided target ready via target-api` が出る
 4. 警戒距離で`SLOW`へ入る
 5. 停止距離で`STOP`へ入り、速度0指令を継続する
 6. `BACKUP`、`TURN`、`RECHECK`が意図した時間だけ実行される
@@ -308,7 +293,7 @@ REPLでのAPI確認方法は、[補助機能/12_REPLでLuaAPIを確認する.md]
 10. QuikTuneなど他のLuaスクリプトと同時実行しない
 11. 試験後に通常運用正本パラメータへ戻せる
 
-実機では、最初から最低限回避サンプルを地上走行させない。まず監視サンプルで距離表示だけ確認し、次にタイヤを浮かせてGuided目的地保存と停止指令を確認する。
+CC-02 で確認を続ける場合は 4.6.3 用の実機試験版を選び、車輪を浮かせて段階 0 の距離監視から始める。[07 実機の段階試験](07_実機テスト手順.md)
 
 ## 参照
 

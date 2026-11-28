@@ -54,13 +54,12 @@ mkdir -p scripts
 cp libraries/AP_Scripting/applets/repl.lua scripts/
 ```
 
-REPL試験中は、回避Luaなど他のスクリプトを同時実行しない。
+REPL 試験中は `repl.lua` だけを読み込む。SITL 学習版を配置済みなら次のように退避する。旧名で保存した Lua や他のスクリプトも `scripts` の外へ移す。
 
 ```bash
 mkdir -p scripts_disabled
 
-mv scripts/20260628_luaoa_min_guided_avoid.lua \
-   scripts_disabled/ 2>/dev/null
+mv scripts/luaoa_sitl_guided_avoid_demo.lua scripts_disabled/
 ```
 
 配置確認:
